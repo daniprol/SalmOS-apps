@@ -1,0 +1,4 @@
+# What SalmOS writes when you try an app here
+.salmos/
+workspace/
+*.salmos

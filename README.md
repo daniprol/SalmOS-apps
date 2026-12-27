@@ -1,0 +1,58 @@
+# Apps for SalmOS
+
+Apps for [SalmOS](https://github.com/daniprol/salmos), the desktop where every window is live data. Each folder is one app, and
+each app is small enough to read in a few minutes.
+
+![Pulse on the SalmOS desktop, with a notification that it is time for a break](pulse/picture.png)
+
+| App | What it does | What it may do | Made with |
+| :-- | :-- | :-- | :-- |
+| [Pulse](pulse) | A focus timer that tells you when to rest, and shows what your day went into | Nothing outside of its window | Lua |
+
+## Get one
+
+In SalmOS, open the **App drawer**, write the address of the app into the field at the top and press Enter:
+
+```text
+daniprol/salmos-apps/pulse
+```
+
+SalmOS first shows the code and what the app may do, and you can try it with practice data before you keep it. When there is a new version, it
+says so, and nothing changes without your yes.
+
+Addresses with a folder come with the version after 0.4.0. In 0.4.0, open the file `app.lua` of the app here on GitHub, and paste its link
+into the same field.
+
+## How an app works
+
+An app is three functions and one table. The table says what it is called and what it may use.
+
+```lua
+function init() end          -- the first model: all that the app knows
+function update(m, msg) end  -- something happened: change the model, and ask SalmOS for things
+function view(m) end         -- what the person sees for this model
+```
+
+It never draws, never opens a file by itself, and never waits. So SalmOS can undo every step, show the same window on another computer, and let an
+agent read, use and change the app while it runs. Read
+[the tutorial](https://daniprol.github.io/SalmOS/apps/tutorial/) to make one.
+
+## Add one
+
+```bash
+salmos app new my-app     # a folder with an app that works
+salmos app check          # uses every widget of every app here, and runs their tests
+```
+
+1. The folder has the same name as the `id` in `salmos.json`, and needs nothing from outside of itself.
+2. `may` has only what the app can't do without.
+3. `tests.lua` tests what a person would miss. A test uses the app like a person, and waits hours in no time.
+4. A new version gets a new `version` and a few words in `CHANGES.md`.
+5. A `picture.png`, about 1600 by 1000, shows it in Agora, the place where people find apps.
+6. Add a line to the table above.
+
+Every push checks all apps with the newest SalmOS.
+
+## License
+
+[MIT](LICENSE)

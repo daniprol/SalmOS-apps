@@ -1,0 +1,32 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # SalmOS changes too. This finds out early when an app has to follow.
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Find the newest SalmOS
+        id: salmos
+        run: echo "commit=$(git ls-remote https://github.com/daniprol/salmos refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ~/salmos
+          key: salmos-${{ steps.salmos.outputs.commit }}
+      - name: Build it
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: >
+          cargo install os-bin --git https://github.com/daniprol/salmos --rev ${{ steps.salmos.outputs.commit }}
+          --locked --no-default-features --root ~/salmos
+      - name: Check every app
+        run: ~/salmos/bin/salmos app check
