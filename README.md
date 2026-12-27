@@ -9,6 +9,7 @@ each app is small enough to read in a few minutes.
 | :-- | :-- | :-- | :-- |
 | [Feeds](feeds) | Reads the news and blogs that you choose, and lets you decide what matters | Get data from websites that you add, ask your agent | Lua |
 | [Pulse](pulse) | A focus timer that tells you when to rest, and shows what your day went into | Nothing outside of its window | Lua |
+| [Cloud Status](cloud-status) | Your Cloudflare Workers, their errors and logs, databases and storage in one window | Read at Cloudflare, and ask the agent when you press the button | Lua |
 
 ## Get one
 
