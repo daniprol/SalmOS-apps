@@ -1,7 +1,7 @@
 -- Cloud Status: what your Cloudflare account does now, and what goes wrong there.
 --
 -- It has no key and can change nothing. SalmOS keeps the key on the page Connections, and all that this app
--- gets are the answers of the reading tools in `services`.
+-- gets are the answers of the reading tools in `services`. It needs `fs_read` only to open a file in Code.
 --
 -- Everything goes one way: a page `wants` some data, each kind of data is one entry in `sources` with its
 -- question and what to keep of the answer, and `view` shows what was kept. The questions wait in `m.queue`,
@@ -11,7 +11,7 @@ app = {
   id = "cloud-status",
   title = "Cloud Status",
   icon = "globe",
-  capabilities = { "ask_agent" },
+  capabilities = { "ask_agent", "fs_read" },
   services = {
     "cloudflare.accounts_list", "cloudflare.workers_list", "cloudflare.workers_deployments_list",
     "cloudflare.o11y_telemetry_query", "cloudflare.o11y_issues_list", "cloudflare.o11y_issues_occurrences",
@@ -21,7 +21,7 @@ app = {
   -- SalmOS sends `files_changed` when the window opens. It is the only sign of that.
   messages = { "tick", "files_changed", "open_worker" },
   fields = { open_worker = { value = "the name of a Worker" } },
-  remember = { "accounts", "account", "range", "every", "looked_at" },
+  remember = { "accounts", "account", "range", "every", "looked_at", "folders", "made_up" },
 }
 
 ranges = {
@@ -52,6 +52,7 @@ function init()
     databases = {}, usage = {}, queries = {}, buckets = {}, stored = nil,
     worker = nil, deployments = {}, logs = {}, search = "", only_errors = false,
     issue = nil,
+    folders = {}, -- where the code of a Worker is in the workspace, by its name
   }
 end
 
@@ -384,6 +385,12 @@ function update(m, msg)
   elseif kind == "only_errors" then
     m.only_errors = msg.checked
     return load_again(m, "logs")
+  elseif kind == "folder" then
+    local issue = find(m.issues, "id", m.issue)
+    if issue then m.folders[issue.worker] = trim(msg.value):gsub("/+$", "") end
+  elseif kind == "open_code" then
+    local issue, place = find(m.issues, "id", m.issue), place_in(m.occurrences[1])
+    if issue and place then return m, { cmd.open(path_in(m.folders[issue.worker], place.file), place.line) } end
   elseif kind == "ask" then
     return m, { ask_about(m) }
   end
@@ -395,6 +402,7 @@ function keep_choices(m)
   local new = init()
   new.range, new.every, new.page = m.range, m.every, m.page
   new.timer, new.number, new.looked_at = m.timer, m.number, m.looked_at
+  new.folders = m.folders
   if not m.made_up then new.accounts, new.account = m.accounts, m.account end
   return new
 end
@@ -513,6 +521,19 @@ function tell_new(m)
   local title = #new == 1 and "New error in " .. new[1].worker or #new .. " new errors"
   return cmd.notify(title, short(new[1].title, 120))
 end
+
+-- The first place of a stack trace that is in the person's own code, such as `(src/discount.ts:41:23)`.
+function place_in(occurrence)
+  for line in ((occurrence or {}).stack or ""):gmatch("[^\n]+") do
+    local file, number = line:match("%(([^()]+):(%d+):%d+%)%s*$")
+    if not file then file, number = line:match("^%s*at ([^%s()]+):(%d+):%d+%s*$") end
+    if file and not file:find("node_modules", 1, true) and not file:find("^%a+:") then
+      return { file = file:gsub("^%.?/+", ""), line = math.tointeger(tonumber(number)) }
+    end
+  end
+end
+
+function path_in(folder, file) return (folder or "") == "" and file or folder .. "/" .. file end
 
 function ask_about(m)
   local issue, last = find(m.issues, "id", m.issue), m.occurrences[1]
@@ -814,8 +835,8 @@ function welcome(m)
     Text("Your Cloudflare account at a glance", "heading"),
     Text("Requests, errors, logs, databases and storage of your Workers. The app only reads, and it never sees your key."),
     m.problems.accounts and Text(m.problems.accounts, "error"),
-    Text("Before the first time, connect Cloudflare in Settings, on the page Connections. SalmOS then asks you about each "
-      .. "kind of data. With “Always in this window” it asks only once.", "dim"),
+    Text("Before the first time, connect Cloudflare in Settings, on the page Connections. SalmOS then asks you once, "
+      .. "and shows a list of all that this app reads.", "dim"),
     Row {
       Button { id = "connect", label = is_busy and "Asking Cloudflare…" or "Show my account", kind = "primary" },
       Button { id = "made_up", label = "Look around with made-up data" },
@@ -1023,6 +1044,14 @@ function issue_view(m, issue)
     local where = last.where .. (last.status and " answered " .. last.status or "")
     if where ~= "" then table.insert(parts, Text(where)) end
     table.insert(parts, Text(last.stack ~= "" and last.stack or last.name .. ": " .. last.message, "mono"))
+    local place = place_in(last)
+    -- SalmOS 0.4.0 can't open a file in another app.
+    if place and cmd.open then
+      table.insert(parts, Row {
+        Input { id = "folder", value = m.folders[issue.worker] or "", placeholder = "Folder with the code of " .. issue.worker },
+        Button { id = "open_code", label = ("Open line %d in Code"):format(place.line) },
+      })
+    end
     if #last.trail > 0 then
       table.insert(parts, Text("In the log before it", "strong"))
       table.insert(parts, Text(table.concat(last.trail, "\n"), "mono"))

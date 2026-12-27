@@ -6,7 +6,7 @@ What your [Cloudflare](https://www.cloudflare.com) account does now, and what go
 
 - **One look is enough.** Requests, failures, the slowest Worker and the errors that need you, for the last hour, day or week.
 - **From an error to its place.** See which request failed, where in the code, and what was in the log before it. One button gives all of that to
-  the agent of SalmOS.
+  the agent of SalmOS. Another one opens the file at that line in the app Code, when the code is in your SalmOS folder: write once where.
 - **Each Worker by itself.** Its last deployments, its charts, and its logs with a search.
 - **Databases and storage.** The size of each D1 database, the queries that read the most, and what R2 holds.
 - **It tells you.** It looks again every 5 minutes, and a notification says when there is an error that was not there before.
@@ -22,12 +22,15 @@ It needs the version of SalmOS after 0.4.0.
 1. Connect Cloudflare in **Settings**, page **Connections**.
    [The guide](https://daniprol.github.io/SalmOS/get-started/connections/#cloudflare) says which rights the token needs.
 2. Open Cloud Status and press **Show my account**.
-3. SalmOS asks before each kind of data. Choose **Always in this window**, and it asks once until you close the window.
+3. SalmOS asks you once and lists all that the app reads. **Always allow** lasts until you take it back in the app drawer.
 
 Requests are counted from the logs of your Workers. So a Worker without
 [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) has none, and Cloudflare keeps them for at most seven days.
 
 ## What it can't do
+
+It opens a file only when you press the button, and reads none itself. Without source maps, Cloudflare knows only the place in the bundled
+file, and then Code can't open it.
 
 It never sees your key, and it can change nothing at Cloudflare: SalmOS has no tool for that. What you give to the agent goes to the company of
 your model, and logs can have in them what visitors sent.
