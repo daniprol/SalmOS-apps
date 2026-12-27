@@ -1,0 +1,3 @@
+{"tools":[{"msg_type":"open_file","payload":{"path":"rides.csv"},"tool":"send_message","window_id":"dataquery"}]}
+{"tools":[{"msg_type":"sql","payload":{"submit":false,"value":"SELECT substr(started, 12, 2) AS hour, COUNT(*) AS rides FROM rides GROUP BY hour ORDER BY rides DESC"},"tool":"send_message","window_id":"dataquery"},{"msg_type":"run","payload":{},"tool":"send_message","window_id":"dataquery"},{"msg_type":"show_chart","payload":{"is_on":true},"tool":"send_message","window_id":"dataquery"}]}
+{"tools":[{"text":"Most rides in rides.csv begin in the 17:00 hour: 743 rides. The chart is shown beside the table.","tool":"reply"}]}

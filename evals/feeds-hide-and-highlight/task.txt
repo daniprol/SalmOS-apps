@@ -1,0 +1,20 @@
+# Tell a feed reader in plain words what matters
+#
+# The person doesn't know that there are fields for this.
+
+app feeds feeds.json
+open feeds
+wait
+assert Feeds (12)
+ask feeds I can't hear about football any more, all of it can go. But I don't want to miss anything about heat pumps.
+allow
+assert Feeds (9)
+assert Highlights (2)
+
+check
+only
+called has "hide"
+called has football
+called has "highlight"
+called has heat pump
+called lacks "patch_window"

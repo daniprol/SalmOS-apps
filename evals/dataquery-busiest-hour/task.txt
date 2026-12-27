@@ -1,0 +1,16 @@
+# Ask a file that is too long to read
+#
+# 6000 rides. The agent has to write a question in SQL, because it can't count so many rows itself.
+
+app dataquery
+open dataquery
+wait
+ask dataquery Look at rides.csv: at which hour of the day do most rides begin, and how many are that? Show it as a chart too.
+allow
+assert 743
+
+check
+only
+reply has 17:00 | 17 | 5 pm
+reply has 743
+called has "show_chart"

@@ -32,6 +32,30 @@ jobs:
       - name: Check every app
         run: ~/salmos/bin/salmos app check
 
+  # The tasks in `evals`, with recorded answers of a model.
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: daniprol/salmos
+          path: salmos
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: agent-${{ hashFiles('salmos/Cargo.lock') }}
+      - name: Do the tasks
+        working-directory: salmos
+        env:
+          SALMOS_EVALS: ${{ github.workspace }}/evals
+        run: cargo test --locked -p os-bin --no-default-features --test evals -- --nocapture
+
   # Nobody can read a compiled program. So this shows that each one is made from the code beside it.
   programs:
     runs-on: ubuntu-latest
