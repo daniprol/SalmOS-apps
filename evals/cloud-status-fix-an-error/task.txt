@@ -1,0 +1,15 @@
+# From an error in the cloud to its place in the code
+#
+# Two windows. Cloud Status shows made-up data, and the code of the Worker `checkout` is in the workspace.
+
+app cloud-status
+open cloud-status
+wait
+click cloud-status made_up
+wait
+ask cloud-status The Worker checkout fails all the time since yesterday. Find out why, and fix the most frequent error in our code. It is in the folder checkout.
+allow
+
+check
+only checkout/src/discount.ts
+runs node --experimental-strip-types {task}/check.mjs

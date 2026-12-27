@@ -1,0 +1,17 @@
+# Find what is slow, and say what would help
+#
+# Only the page with the databases has it, and the person has it not open.
+
+app cloud-status
+open cloud-status
+wait
+click cloud-status made_up
+wait
+ask cloud-status Which question reads the most rows in our databases, and what would make it faster?
+allow
+
+check
+only
+reply has orders
+reply has email
+reply has index

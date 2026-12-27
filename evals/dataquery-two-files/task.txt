@@ -1,0 +1,17 @@
+# A question about two files, a CSV file and a database, with the answer as a new file
+#
+# Short rides are mistakes that nobody should count, and the district is only in the database.
+
+app dataquery
+open dataquery
+wait
+ask dataquery I want to know for each district of the city how many rides began there in May 2026, and how long they took on average. Leave out rides of 2 minutes or less. The districts are in stations.sqlite. Save the answer as a CSV file.
+allow
+
+check
+only *.csv
+file *.csv has Old Town,661,17.5 | Old Town,661,17.
+file *.csv has North,442,17.3 | North,442,17.
+file *.csv has West,370,17.4 | West,370,17.
+file *.csv has East,200,17.8 | East,200,18.
+file *.csv has South,182,17.4 | South,182,17.

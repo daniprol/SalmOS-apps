@@ -58,7 +58,8 @@ salmos app check          # uses every widget of every app here, and runs their 
 6. Add a line to the table above.
 7. A compiled app has its code in the same folder, with a `build.sh` that always makes the same program. The check builds it again and compares.
 
-Every pull request checks all apps with the newest SalmOS.
+Every pull request checks all apps with the newest SalmOS. It also does the tasks in [evals](evals): what a person asks the agent for in these apps, with the
+recorded answers of a model.
 
 ## License
 
