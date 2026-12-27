@@ -1,0 +1,10 @@
+{
+  "id": "dataquery",
+  "name": "DataQuery",
+  "version": "1.0",
+  "about": "Ask large CSV, Parquet and SQLite files, in SQL or through your agent",
+  "icon": "search",
+  "entry": "dataquery.wasm",
+  "may": ["fs_read", "fs_write"],
+  "tags": ["data", "sql", "csv", "parquet", "sqlite"]
+}

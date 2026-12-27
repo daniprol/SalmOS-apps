@@ -1,0 +1,5 @@
+# The exact version, because another one makes another dataquery.wasm.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-wasip1"]
