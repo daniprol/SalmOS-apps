@@ -1,0 +1,22 @@
+{
+  "id": "cloud-status",
+  "name": "Cloud Status",
+  "version": "1.0",
+  "about": "Your Cloudflare Workers, their errors and logs, databases and storage in one window",
+  "icon": "globe",
+  "tags": ["developer", "cloud"],
+  "may": [
+    "ask_agent",
+    "cloudflare.accounts_list",
+    "cloudflare.workers_list",
+    "cloudflare.workers_deployments_list",
+    "cloudflare.o11y_telemetry_query",
+    "cloudflare.o11y_issues_list",
+    "cloudflare.o11y_issues_occurrences",
+    "cloudflare.d1_list",
+    "cloudflare.d1_insights_databases",
+    "cloudflare.d1_insights_queries",
+    "cloudflare.r2_buckets_list",
+    "cloudflare.r2_buckets_metrics_list"
+  ]
+}

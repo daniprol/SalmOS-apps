@@ -1,0 +1,39 @@
+# Cloud Status
+
+What your [Cloudflare](https://www.cloudflare.com) account does now, and what goes wrong there. It is not made by Cloudflare.
+
+![The overview with requests, failures, the slowest Worker and the open errors](picture.png)
+
+- **One look is enough.** Requests, failures, the slowest Worker and the errors that need you, for the last hour, day or week.
+- **From an error to its place.** See which request failed, where in the code, and what was in the log before it. One button gives all of that to
+  the agent of SalmOS.
+- **Each Worker by itself.** Its last deployments, its charts, and its logs with a search.
+- **Databases and storage.** The size of each D1 database, the queries that read the most, and what R2 holds.
+- **It tells you.** It looks again every 5 minutes, and a notification says when there is an error that was not there before.
+
+![A Worker, an error, and the same Worker in the theme Windows 95](pages.png)
+
+You can look around without an account: press **Look around with made-up data**. The pictures here show that.
+
+## Connect it
+
+It needs the version of SalmOS after 0.4.0.
+
+1. Connect Cloudflare in **Settings**, page **Connections**.
+   [The guide](https://daniprol.github.io/SalmOS/get-started/connections/#cloudflare) says which rights the token needs.
+2. Open Cloud Status and press **Show my account**.
+3. SalmOS asks before each kind of data. Choose **Always in this window**, and it asks once until you close the window.
+
+Requests are counted from the logs of your Workers. So a Worker without
+[Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) has none, and Cloudflare keeps them for at most seven days.
+
+## What it can't do
+
+It never sees your key, and it can change nothing at Cloudflare: SalmOS has no tool for that. What you give to the agent goes to the company of
+your model, and logs can have in them what visitors sent.
+
+## How it is made
+
+All of it is in [app.lua](app.lua). Each kind of data is one entry in `sources`: the question to Cloudflare, and what to keep of the answer. A page
+only says which of them it `wants`. The made-up data has the form of Cloudflare's answers and goes the same way, so what you see with it is the
+real app.

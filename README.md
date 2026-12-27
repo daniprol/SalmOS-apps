@@ -8,6 +8,7 @@ each app is small enough to read in a few minutes.
 | App | What it does | What it may do | Made with |
 | :-- | :-- | :-- | :-- |
 | [Pulse](pulse) | A focus timer that tells you when to rest, and shows what your day went into | Nothing outside of its window | Lua |
+| [Cloud Status](cloud-status) | Your Cloudflare Workers, their errors and logs, databases and storage in one window | Read at Cloudflare, and ask the agent when you press the button | Lua |
 
 ## Get one
 
