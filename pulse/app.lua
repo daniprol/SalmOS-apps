@@ -12,6 +12,7 @@ app = {
   -- `closing` comes before the window closes. The others are for agents, such as
   -- `start` with { value = "Write the report" }.
   messages = { "tick", "closing", "start", "pause", "skip" },
+  fields = { start = { value = "what the person works on" } },
   views = { "Small", "Card" },
 }
 

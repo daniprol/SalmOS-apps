@@ -1,7 +1,7 @@
 {
   "id": "pulse",
   "name": "Pulse",
-  "version": "1.0",
+  "version": "1.1",
   "about": "A focus timer that tells you when to rest, and shows what your day went into",
   "icon": "pulse",
   "tags": ["productivity", "time"]
