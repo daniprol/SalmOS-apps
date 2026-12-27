@@ -7,6 +7,7 @@ each app is small enough to read in a few minutes.
 
 | App | What it does | What it may do | Made with |
 | :-- | :-- | :-- | :-- |
+| [Feeds](feeds) | Reads the news and blogs that you choose, and lets you decide what matters | Get data from websites that you add, ask your agent | Lua |
 | [Pulse](pulse) | A focus timer that tells you when to rest, and shows what your day went into | Nothing outside of its window | Lua |
 
 ## Get one
