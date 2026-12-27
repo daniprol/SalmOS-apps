@@ -2,6 +2,7 @@ name: Check
 
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     # SalmOS changes too. This finds out early when an app has to follow.

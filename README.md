@@ -51,7 +51,7 @@ salmos app check          # uses every widget of every app here, and runs their 
 5. A `picture.png`, about 1600 by 1000, shows it in Agora, the place where people find apps.
 6. Add a line to the table above.
 
-Every push checks all apps with the newest SalmOS.
+Every pull request checks all apps with the newest SalmOS.
 
 ## License
 
