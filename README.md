@@ -7,6 +7,7 @@ each app is small enough to read in a few minutes.
 
 | App | What it does | What it may do | Made with |
 | :-- | :-- | :-- | :-- |
+| [DataQuery](dataquery) | Asks large CSV, Parquet and SQLite files, in SQL or through your agent | Read your files, and save answers as new ones | Rust |
 | [Feeds](feeds) | Reads the news and blogs that you choose, and lets you decide what matters | Get data from websites that you add, ask your agent | Lua |
 | [Pulse](pulse) | A focus timer that tells you when to rest, and shows what your day went into | Nothing outside of its window | Lua |
 | [Cloud Status](cloud-status) | Your Cloudflare Workers, their errors and logs, databases and storage in one window | Read at Cloudflare, and when you press a button ask the agent or open a file in Code | Lua |
@@ -39,6 +40,9 @@ It never draws, never opens a file by itself, and never waits. So SalmOS can und
 agent read, use and change the app while it runs. Read
 [the tutorial](https://daniprol.github.io/SalmOS/apps/tutorial/) to make one.
 
+DataQuery is a compiled program with the same three functions. That is for work that would be too slow in Lua, or for code that exists already. SalmOS gives it no
+more rights than any other app. [How that works](https://daniprol.github.io/SalmOS/apps/webassembly/).
+
 ## Add one
 
 ```bash
@@ -52,6 +56,7 @@ salmos app check          # uses every widget of every app here, and runs their 
 4. A new version gets a new `version` and a few words in `CHANGES.md`.
 5. A `picture.png`, about 1600 by 1000, shows it in Agora, the place where people find apps.
 6. Add a line to the table above.
+7. A compiled app has its code in the same folder, with a `build.sh` that always makes the same program. The check builds it again and compares.
 
 Every pull request checks all apps with the newest SalmOS.
 

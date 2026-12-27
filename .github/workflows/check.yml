@@ -31,3 +31,36 @@ jobs:
           --locked --no-default-features --root ~/salmos
       - name: Check every app
         run: ~/salmos/bin/salmos app check
+
+  # Nobody can read a compiled program. So this shows that each one is made from the code beside it.
+  programs:
+    runs-on: ubuntu-latest
+    env:
+      WASI_SDK_PATH: /tmp/wasi-sdk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: programs-${{ hashFiles('*/Cargo.lock') }}
+      - name: Get the C compiler for WebAssembly
+        run: |
+          curl -fsSL -o /tmp/sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+          echo "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  /tmp/sdk.tar.gz" | sha256sum --check
+          mkdir "$WASI_SDK_PATH"
+          tar xzf /tmp/sdk.tar.gz -C "$WASI_SDK_PATH" --strip-components=1
+      - name: Test the code, build it again and compare
+        run: |
+          for app in */Cargo.toml; do
+            cd "$(dirname "$app")"
+            rustup toolchain install
+            cargo fmt --check
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
+            ./build.sh
+            git diff --exit-code --stat -- '*.wasm'
+            cd ..
+          done

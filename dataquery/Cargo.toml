@@ -1,0 +1,36 @@
+[package]
+name = "dataquery"
+description = "A SalmOS app: questions about large CSV, Parquet and SQLite files"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+bytes = "1"
+memchr = "2"
+os-sdk = { git = "https://github.com/daniprol/salmos" }
+parquet = { version = "60", default-features = false, features = ["snap", "zstd", "lz4", "flate2", "flate2-rust_backend", "brotli"] }
+rusqlite = { version = "0.44", features = ["bundled", "vtab"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+# SQLite reads its files through WASI.
+[target.'cfg(target_family = "wasm")'.dependencies]
+rusqlite = { version = "0.44", features = ["wasm32-wasi-vfs"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
