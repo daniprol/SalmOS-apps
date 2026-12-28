@@ -123,7 +123,9 @@ end
 
 function on.place(m, msg)
   local place = places(m)[msg.index]
-  if place then m.place, m.open, m.page, m.copies = place.id, nil, nil, nil end
+  if not place then return end
+  m.place, m.open, m.page, m.copies = place.id, nil, nil, nil
+  tidy(m)
 end
 
 function on.articles(m, msg)
@@ -193,12 +195,17 @@ function on.tell(m, msg)
   m.options.tell = msg.index
 end
 
+-- Articles with a star stay, and remember in `gone` where they are from.
 function on.remove(m)
-  local id = m.place
-  m.feeds = filter(m.feeds, function(feed) return feed.id ~= id end)
-  m.articles = filter(m.articles, function(article) return article.feed ~= id end)
-  m.queue = filter(m.queue, function(job) return job.feed ~= id end)
+  local feed = find(m.feeds, "id", m.place)
+  if not feed then return end
+  for _, article in ipairs(m.articles) do
+    if article.feed == feed.id then article.gone = { name = feed.name, address = feed.address } end
+  end
+  m.feeds = filter(m.feeds, function(other) return other.id ~= feed.id end)
+  m.queue = filter(m.queue, function(job) return job.feed ~= feed.id end)
   m.place, m.open = "new", nil
+  tidy(m)
 end
 
 function on.whole(m)
@@ -306,6 +313,7 @@ function take(m, job, msg)
       feed = { id = tostring(m.next_id), name = found.title, checked = 0, problem = "" }
       m.next_id = m.next_id + 1
       table.insert(m.feeds, feed)
+      take_back(m, feed, job.address)
     end
     m.place, m.open, m.page, m.typed = feed.id, nil, nil, ""
   end
@@ -315,6 +323,15 @@ function take(m, job, msg)
   if feed.name == "" then feed.name = site_of(feed.address) end
   local new = merge(m, feed, found.items)
   if not is_first and not job.by_person then count_fresh(m, new) end
+end
+
+-- The person removed this feed once: what they kept of it belongs to it again, and does not come twice.
+function take_back(m, feed, address)
+  for _, article in ipairs(m.articles) do
+    if article.gone and article.gone.address == address then
+      article.key, article.feed, article.gone = feed.id .. article.key:sub(#article.feed + 1), feed.id, nil
+    end
+  end
 end
 
 function failed(m, job, problem)
@@ -385,6 +402,7 @@ function tidy(m)
   local of_feed, count, size = {}, 0, 0
   m.articles = filter(m.articles, function(article)
     if article.star then return true end
+    if article.gone then return article.key == m.open end
     of_feed[article.feed] = (of_feed[article.feed] or 0) + 1
     count = count + 1
     return of_feed[article.feed] <= max_per_feed and count <= max_articles
@@ -805,7 +823,7 @@ function view(m)
     if #article.text > 160 then start = cut(start, #start - 4) end -- it may end in half a letter
     local is_one_feed = m.place == article.feed and start ~= ""
     rows[i] = {
-      title = article.title, line = is_one_feed and start or feed_names[article.feed],
+      title = article.title, line = is_one_feed and start or feed_names[article.feed] or article.gone.name,
       start = not is_one_feed and start or nil, note = day_text(m, article.at),
       strong = not article.read, icons = marks,
     }
@@ -863,9 +881,10 @@ end
 
 function right_side(m, feed_names)
   if m.page == "options" then return options_page(m) end
-  if m.page == "add" or #m.feeds == 0 then return add_page(m) end
+  if m.page == "add" then return add_page(m) end
   local article = opened(m)
-  if article then return article_page(m, article, feed_names[article.feed]) end
+  if article then return article_page(m, article, feed_names[article.feed] or article.gone.name) end
+  if #m.feeds == 0 then return add_page(m) end
   local feed = find(m.feeds, "id", m.place)
   return feed and feed_page(m, feed) or Scroll { id = "page", Text("Choose an article.", "dim") }
 end
@@ -924,6 +943,7 @@ function feed_page(m, feed)
     problem(m),
     Text("Choose an article, or:", "dim"),
     Row { Button { id = "remove", label = "Remove this feed", icon = "trash" } },
+    Text("Its articles with a star stay under Starred.", "dim"),
   } }
 end
 
