@@ -2,7 +2,7 @@
 name: meeting-notes
 description: Turns rough notes of a meeting into decisions, tasks and open questions. Use it when the person has notes or a transcript of a meeting and wants to know what came out of it.
 metadata:
-  version: "1.0"
+  version: "1.1"
   author: daniprol
 ---
 1. Take the text that the request is about: the selected text, the window in front, or the file that the person names. Read all of it before you write.
@@ -11,7 +11,7 @@ metadata:
 ```markdown
 # <What the meeting was about>, <date>
 
-<Two sentences: why they met and what came out of it.>
+<Two sentences: why they met and what came out of it. Then who was there, and when they meet again.>
 
 ## Decided
 - <what>, because <why, if somebody said it>
@@ -26,6 +26,6 @@ metadata:
 3. Look once more for what is easy to miss: "I can do that" is a task, "let's go with the first one" is a decision, and a question that nobody answered is open.
 
 - Write in the language of the notes.
-- Never guess who said something or a date. If "Friday" can be two days, write "Friday" and add it to the open questions.
+- Never guess who said something or a date. Write "before Friday" if the notes say so. An open question is one that the meeting left open, not one that you have about the notes.
 - Don't put tasks into an app or send the summary to somebody, unless the person asks for it.
 - End with one sentence for the person: how many decisions, tasks and open questions, and what has nobody yet.
