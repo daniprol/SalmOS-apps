@@ -24,8 +24,7 @@ daniprol/salmos-apps/pulse
 SalmOS first shows the code and what the app may do, and you can try it with practice data before you keep it. When there is a new version, it
 says so, and nothing changes without your yes.
 
-Addresses with a folder come with the version after 0.4.0. In 0.4.0, open the file `app.lua` of the app here on GitHub, and paste its link
-into the same field.
+The apps here need SalmOS 0.5.0 or newer. `salmos update` gets it.
 
 ## How an app works
 

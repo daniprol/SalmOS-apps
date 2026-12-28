@@ -34,4 +34,4 @@ All of it is in [app.lua](app.lua), and the [tests](tests.lua) use feeds that ar
 answer or an error always belongs to the job in `now`. A website can send anything, so nothing in the reader goes over a text more
 than once, and a test tries a feed that was made to stop it.
 
-Feeds needs a SalmOS newer than 0.4.0.
+Feeds needs SalmOS 0.5.0 or newer.
