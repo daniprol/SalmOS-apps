@@ -1,7 +1,7 @@
 {
   "id": "feeds",
   "name": "Feeds",
-  "version": "1.0",
+  "version": "1.1",
   "about": "Reads the news and blogs that you choose, and lets you decide what matters",
   "icon": "inbox",
   "may": ["ask_agent", "site:*"],

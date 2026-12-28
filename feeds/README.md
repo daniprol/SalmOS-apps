@@ -10,7 +10,7 @@ The blogs and newspapers that you choose, in one list and without anybody decidi
 - **Whole articles.** Many feeds have only the first lines. **Whole article** gets the rest from the website, as plain text.
 - **Your agent can help.** **Summarize** makes three sentences of a long article, and only when you press it. You can also ask for "hide everything about
   crypto in Feeds" or "add the feed of nodejs.org".
-- **Stars.** Feeds keeps the last 50 articles of each feed and 400 in all, and everything with a star for good.
+- **Stars.** Feeds keeps the last 50 articles of each feed and 400 in all, and everything with a star for good, also after you remove its feed.
 - **Keys.** The arrows go through the list. `S` is for a star, `U` for unread, `A` for all read and `R` to look for new articles.
 
 ## What it may do
