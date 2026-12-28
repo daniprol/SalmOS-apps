@@ -26,6 +26,19 @@ says so, and nothing changes without your yes.
 
 The apps here need SalmOS 0.5.0 or newer. `salmos update` gets it.
 
+## Skills
+
+A skill tells your agent how something is done. Each is a folder with a `SKILL.md`, in the open format that other agents use too.
+
+| Skill | What your agent does with it |
+| :-- | :-- |
+| [Meeting notes](skills/meeting-notes) | Turns rough notes into decisions, tasks and open questions |
+| [Weekly report](skills/weekly-report) | Writes a short report about your week from your notes and finished tasks |
+| [Tidy folder](skills/tidy-folder) | Sorts a messy folder, shows you the plan first, and deletes nothing |
+
+Get one like an app, with its address, such as `daniprol/salmos-apps/skills/meeting-notes`, or with
+`salmos skill add daniprol/salmos-apps/skills/meeting-notes`. They need a newer SalmOS than 0.5.0.
+
 ## How an app works
 
 An app is three functions and one table. The table says what it is called and what it may use.
