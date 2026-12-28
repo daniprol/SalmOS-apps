@@ -17,7 +17,7 @@ You can look around without an account: press **Look around with made-up data**.
 
 ## Connect it
 
-It needs the version of SalmOS after 0.4.0.
+It needs SalmOS 0.5.0 or newer.
 
 1. Connect Cloudflare in **Settings**, page **Connections**.
    [The guide](https://daniprol.github.io/SalmOS/get-started/connections/#cloudflare) says which rights the token needs.

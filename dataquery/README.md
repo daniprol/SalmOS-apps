@@ -75,4 +75,4 @@ WASI_SDK_PATH=~/wasi-sdk-34.0 ./build.sh       # makes dataquery.wasm
 salmos app check                               # uses it like a person, with the files in samples
 ```
 
-DataQuery needs a SalmOS newer than 0.4.0.
+DataQuery needs SalmOS 0.5.0 or newer.
