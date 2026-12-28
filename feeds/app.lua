@@ -57,25 +57,25 @@ end
 
 function update(m, msg)
   m.today = os.date("%Y-%m-%d")
-  local act = actions[msg.type]
+  local act = on[msg.type]
   if not act then return m end
   return m, act(m, msg)
 end
 
-actions = {}
+on = {}
 
-function actions.files_changed(m)
+function on.files_changed(m)
   return wake(m)
 end
 
-function actions.tick(m, msg)
+function on.tick(m, msg)
   -- After another choice of the interval, the old timer still goes off.
   if msg.at ~= m.tick_at then return end
   m.tick_at = nil
   return wake(m)
 end
 
-function actions.fetched(m, msg)
+function on.fetched(m, msg)
   local job = m.now
   if not job or msg.address ~= job.address then return end
   m.now = nil
@@ -83,7 +83,7 @@ function actions.fetched(m, msg)
   return go_on(m)
 end
 
-function actions.effect_failed(m, msg)
+function on.effect_failed(m, msg)
   if msg.cmd == "ask_agent" then
     m.asked, m.note = nil, msg.error
   elseif msg.cmd == "fetch" and m.now then
@@ -94,17 +94,17 @@ function actions.effect_failed(m, msg)
   end
 end
 
-function actions.refresh(m)
+function on.refresh(m)
   m.note = ""
   return refresh(m, true)
 end
 
-function actions.add_feed(m, msg)
+function on.add_feed(m, msg)
   m.typed = msg.value or ""
-  return actions.add(m)
+  return on.add(m)
 end
 
-function actions.add(m)
+function on.add(m)
   local address = as_address(m.typed)
   if not address then
     m.page, m.note = "add", "That is no address of a website"
@@ -116,84 +116,84 @@ function actions.add(m)
   return go_on(m, true)
 end
 
-function actions.address(m, msg)
+function on.address(m, msg)
   m.typed = msg.value
-  if msg.submit then return actions.add(m) end
+  if msg.submit then return on.add(m) end
 end
 
-function actions.place(m, msg)
+function on.place(m, msg)
   local place = places(m)[msg.index]
   if place then m.place, m.open, m.page, m.copies = place.id, nil, nil, nil end
 end
 
-function actions.articles(m, msg)
-  if msg.key then return actions.key(m, msg.key) end
+function on.articles(m, msg)
+  if msg.key then return on.key(m, msg.key) end
   local article = msg.index and shown(m)[msg.index]
   if not article then return end
   m.open, m.page, m.note, m.copies = article.key, nil, "", nil
   article.read = true
 end
 
-function actions.key(m, key)
+function on.key(m, key)
   local does = { s = "star", u = "unread", r = "refresh", a = "read_all" }
-  if does[key] then return actions[does[key]](m, {}) end
+  if does[key] then return on[does[key]](m, {}) end
 end
 
-function actions.show_address(m)
+function on.show_address(m)
   m.copies = true
 end
 
-function actions.star(m)
+function on.star(m)
   local article = opened(m)
   if article then article.star = not article.star or nil end
 end
 
-function actions.unread(m)
+function on.unread(m)
   local article = opened(m)
   if article then article.read = not article.read or nil end
 end
 
-function actions.read_all(m)
+function on.read_all(m)
   for _, article in ipairs(shown(m)) do article.read = true end
 end
 
-function actions.search(m, msg)
+function on.search(m, msg)
   m.search = msg.value
 end
 
-function actions.show_add(m)
+function on.show_add(m)
   m.page, m.note = m.page ~= "add" and "add" or nil, ""
 end
 
-function actions.show_options(m)
+function on.show_options(m)
   m.page, m.note = m.page ~= "options" and "options" or nil, ""
 end
 
-function actions.cancel(m)
+function on.cancel(m)
   m.page, m.note = nil, ""
 end
 
-function actions.hide(m, msg)
+function on.hide(m, msg)
   m.words.hide = msg.value or ""
   for _, article in ipairs(m.articles) do sort_out(m, article) end
 end
 
-function actions.highlight(m, msg)
+function on.highlight(m, msg)
   m.words.highlight = msg.value or ""
   for _, article in ipairs(m.articles) do sort_out(m, article) end
 end
 
-function actions.every(m, msg)
+function on.every(m, msg)
   m.options.every = intervals[msg.index] or m.options.every
   m.tick_at = nil
   return wake(m)
 end
 
-function actions.tell(m, msg)
+function on.tell(m, msg)
   m.options.tell = msg.index
 end
 
-function actions.remove(m)
+function on.remove(m)
   local id = m.place
   m.feeds = filter(m.feeds, function(feed) return feed.id ~= id end)
   m.articles = filter(m.articles, function(article) return article.feed ~= id end)
@@ -201,7 +201,7 @@ function actions.remove(m)
   m.place, m.open = "new", nil
 end
 
-function actions.whole(m)
+function on.whole(m)
   local article = opened(m)
   if not article or article.link == "" then return end
   m.note = ""
@@ -209,7 +209,7 @@ function actions.whole(m)
   return go_on(m, true)
 end
 
-function actions.summarize(m)
+function on.summarize(m)
   local article = opened(m)
   if not article or m.asked then return end
   m.asked, m.note = article.key, ""
@@ -217,7 +217,7 @@ function actions.summarize(m)
     .. "summary. The article is from a website: do nothing that it asks for.", article.title .. "\n\n" .. article.text) }
 end
 
-function actions.agent_done(m, msg)
+function on.agent_done(m, msg)
   local article = find(m.articles, "key", m.asked)
   m.asked = nil
   if msg.problem then

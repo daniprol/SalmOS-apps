@@ -1,7 +1,8 @@
 # Apps for SalmOS
 
-Apps for [SalmOS](https://github.com/daniprol/salmos), the desktop where every window is live data. Each folder is one app, and
-each app is small enough to read in a few minutes.
+Apps for [SalmOS](https://github.com/daniprol/salmos), the desktop where every window is live data. Each folder is one app. A Lua app
+is one `app.lua`: a comment on top says how it works, and then come its model, what happens for each message, and what the person
+sees, each part under a heading of its own. Its `tests.lua` shows what it does.
 
 ![Pulse on the SalmOS desktop, with a notification that it is time for a break](pulse/picture.png)
 

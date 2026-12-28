@@ -333,68 +333,123 @@ end
 -- What happens
 ---------------------------------------------------------------------------------------------------
 
+-- Each message has a function of the same name in `on`. It returns the model, which can be a new one, and the
+-- commands. Messages without a function change nothing.
+on = {}
+
 function update(m, msg)
-  local kind = msg.type
-  if kind == "service_answered" then
-    return answered(m, msg)
-  elseif kind == "effect_failed" then
-    if msg.cmd == "use_service" then return failed(m, msg.error) end
-  elseif kind == "files_changed" then
-    -- The window has just opened, and it worked before.
-    if m.account ~= "" and not m.updated and #m.queue == 0 and not next(m.problems) then return load(m, true) end
-  elseif kind == "tick" then
-    if msg.timer == m.timer then return load(m, true) end
-  elseif kind == "reload" or kind == "connect" then
-    if kind == "connect" and m.made_up then m = keep_choices(m) end
-    m.problems = {}
-    return load(m, true)
-  elseif kind == "made_up" then
-    m = keep_choices(m)
-    m.made_up, m.accounts, m.account = true, {}, ""
-    return load(m, true)
-  elseif kind == "account" then
-    local other = keep_choices(m)
-    other.made_up, other.account = m.made_up, m.accounts[msg.index].id
-    return load(other, true)
-  elseif kind == "range" then
-    m.range = msg.index
-    for name, source in pairs(sources) do
-      if source.has_range then m.loaded[name] = nil end
-    end
-    return load(m, true)
-  elseif kind == "every" then
-    m.every = msg.index
-    return m, { next_tick(m) }
-  elseif kind == "page" then
-    m.page = msg.index
-    return load(m)
-  elseif kind == "workers" or kind == "busiest" then
-    return open_worker(m, sorted_workers(m)[msg.index])
-  elseif kind == "open_worker" then
-    return open_worker(m, find(m.workers, "name", msg.arg or msg.value))
-  elseif kind == "back" then
-    m.worker = nil
-  elseif kind == "issues" or kind == "newest" then
-    local issue = m.issues[msg.index]
-    if not issue then return m end
-    m.page, m.issue, m.occurrences, m.loaded.occurrences = 3, issue.id, {}, nil
-    return load(m)
-  elseif kind == "search" then
-    m.search = msg.value
-    if msg.submit then return load_again(m, "logs") end
-  elseif kind == "only_errors" then
-    m.only_errors = msg.checked
-    return load_again(m, "logs")
-  elseif kind == "folder" then
-    local issue = find(m.issues, "id", m.issue)
-    if issue then m.folders[issue.worker] = trim(msg.value):gsub("/+$", "") end
-  elseif kind == "open_code" then
-    local issue, place = find(m.issues, "id", m.issue), place_in(m.occurrences[1])
-    if issue and place then return m, { cmd.open(path_in(m.folders[issue.worker], place.file), place.line) } end
-  elseif kind == "ask" then
-    return m, { ask_about(m) }
-  end
+  local does = on[msg.type]
+  if not does then return m end
+  return does(m, msg)
+end
+
+function on.service_answered(m, msg)
+  return answered(m, msg)
+end
+
+function on.effect_failed(m, msg)
+  if msg.cmd == "use_service" then return failed(m, msg.error) end
   return m
+end
+
+function on.files_changed(m)
+  -- The window has just opened, and it worked before.
+  if m.account ~= "" and not m.updated and #m.queue == 0 and not next(m.problems) then return load(m, true) end
+  return m
+end
+
+function on.tick(m, msg)
+  if msg.timer == m.timer then return load(m, true) end
+  return m
+end
+
+function on.reload(m, msg)
+  if msg.type == "connect" and m.made_up then m = keep_choices(m) end
+  m.problems = {}
+  return load(m, true)
+end
+
+on.connect = on.reload
+
+function on.made_up(m)
+  m = keep_choices(m)
+  m.made_up, m.accounts, m.account = true, {}, ""
+  return load(m, true)
+end
+
+function on.account(m, msg)
+  local other = keep_choices(m)
+  other.made_up, other.account = m.made_up, m.accounts[msg.index].id
+  return load(other, true)
+end
+
+function on.range(m, msg)
+  m.range = msg.index
+  for name, source in pairs(sources) do
+    if source.has_range then m.loaded[name] = nil end
+  end
+  return load(m, true)
+end
+
+function on.every(m, msg)
+  m.every = msg.index
+  return m, { next_tick(m) }
+end
+
+function on.page(m, msg)
+  m.page = msg.index
+  return load(m)
+end
+
+function on.workers(m, msg)
+  return open_worker(m, sorted_workers(m)[msg.index])
+end
+
+on.busiest = on.workers
+
+function on.open_worker(m, msg)
+  return open_worker(m, find(m.workers, "name", msg.arg or msg.value))
+end
+
+function on.back(m)
+  m.worker = nil
+  return m
+end
+
+function on.issues(m, msg)
+  local issue = m.issues[msg.index]
+  if not issue then return m end
+  m.page, m.issue, m.occurrences, m.loaded.occurrences = 3, issue.id, {}, nil
+  return load(m)
+end
+
+on.newest = on.issues
+
+function on.search(m, msg)
+  m.search = msg.value
+  if msg.submit then return load_again(m, "logs") end
+  return m
+end
+
+function on.only_errors(m, msg)
+  m.only_errors = msg.checked
+  return load_again(m, "logs")
+end
+
+function on.folder(m, msg)
+  local issue = find(m.issues, "id", m.issue)
+  if issue then m.folders[issue.worker] = trim(msg.value):gsub("/+$", "") end
+  return m
+end
+
+function on.open_code(m)
+  local issue, place = find(m.issues, "id", m.issue), place_in(m.occurrences[1])
+  if issue and place then return m, { cmd.open(path_in(m.folders[issue.worker], place.file), place.line) } end
+  return m
+end
+
+function on.ask(m)
+  return m, { ask_about(m) }
 end
 
 -- A new start with the same choices.
