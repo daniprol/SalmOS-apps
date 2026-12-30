@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2
+
+- Another window can show a Worker, or all of them in short: ask your agent for a window with the status of `checkout` beside your notes. It needs a
+  SalmOS after 0.7.0. The window around it gets nothing of what is in there.
+
 ## 1.1
 
 - An error opens in the app Code, at its line. Write once in which folder the code of the Worker is.

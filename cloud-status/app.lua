@@ -6,6 +6,9 @@
 -- Everything goes one way: a page `wants` some data, each kind of data is one entry in `sources` with its
 -- question and what to keep of the answer, and `view` shows what was kept. The questions wait in `m.queue`,
 -- because a command that fails doesn't say which one it was. Made-up data goes the same way.
+--
+-- Another window can show one Worker of it, or all of them in short, with a `Part`. That is this app too, with
+-- `m.part` and views of its own.
 
 app = {
   id = "cloud-status",
@@ -21,6 +24,7 @@ app = {
   -- SalmOS sends `files_changed` when the window opens. It is the only sign of that.
   messages = { "tick", "files_changed", "open_worker" },
   fields = { open_worker = { value = "the name of a Worker" } },
+  parts = { status = "the name of a Worker, or nothing for all of them in short" },
   remember = { "accounts", "account", "range", "every", "looked_at", "folders", "made_up" },
 }
 
@@ -52,6 +56,7 @@ function init()
     databases = {}, usage = {}, queries = {}, buckets = {}, stored = nil,
     worker = nil, deployments = {}, logs = {}, search = "", only_errors = false,
     issue = nil,
+    part = nil, -- in another window: the Worker that it asks for, or "" for all of them
     folders = {}, -- where the code of a Worker is in the workspace, by its name
   }
 end
@@ -82,6 +87,7 @@ sources = {
           has_logs = seen.enabled == true or (seen.logs or {}).enabled == true,
         }
       end)
+      if m.part then choose_worker(m) end
     end,
   },
   traffic = {
@@ -261,7 +267,10 @@ sources = {
 function wants(m)
   if m.page == 4 then return { "databases", "usage", "queries", "buckets", "stored" } end
   local names = { "workers", "traffic", "speed", "issues" }
-  if m.page == 2 and m.worker then
+  if m.part then
+    if m.worker then table.insert(names, "deployments") end
+    if m.issue then table.insert(names, "occurrences") end
+  elseif m.page == 2 and m.worker then
     table.insert(names, "deployments")
     table.insert(names, "logs")
   elseif m.page == 3 and m.issue then
@@ -358,6 +367,21 @@ function on.files_changed(m)
   return m
 end
 
+-- Another window shows this app, and `show` is the name of a Worker, or nothing.
+function on.part(m, msg)
+  m.part = trim(msg.show or "")
+  m.worker, m.issue = m.part ~= "" and m.part or nil, nil
+  m.deployments, m.problems = {}, {}
+  return load(m, true)
+end
+
+function on.part_issues(m, msg)
+  local issue = part_issues(m)[msg.index]
+  if not issue then return m end
+  m.issue, m.occurrences, m.loaded.occurrences = issue.id, {}, nil
+  return load(m)
+end
+
 function on.tick(m, msg)
   if msg.timer == m.timer then return load(m, true) end
   return m
@@ -412,7 +436,7 @@ function on.open_worker(m, msg)
 end
 
 function on.back(m)
-  m.worker = nil
+  if m.part and m.issue then m.issue = nil else m.worker = nil end
   return m
 end
 
@@ -458,6 +482,7 @@ function keep_choices(m)
   new.range, new.every, new.page = m.range, m.every, m.page
   new.timer, new.number, new.looked_at = m.timer, m.number, m.looked_at
   new.folders = m.folders
+  new.part, new.worker = m.part, m.part and m.part ~= "" and m.part or nil
   if not m.made_up then new.accounts, new.account = m.accounts, m.account end
   return new
 end
@@ -465,9 +490,26 @@ end
 function open_worker(m, worker)
   if not worker then return m end
   m.page, m.worker = 2, worker.name
+  if m.part then m.issue = nil end
   m.deployments, m.logs, m.search = {}, {}, ""
   m.loaded.deployments, m.loaded.logs = nil, nil
   return load(m)
+end
+
+-- The Worker that a part asks for, also when somebody wrote its name a little differently.
+function choose_worker(m)
+  if not m.worker then return end
+  local function named(is_it)
+    for _, worker in ipairs(m.workers) do
+      if is_it(worker.name:lower(), m.worker:lower()) then return worker.name end
+    end
+  end
+  m.worker = named(function(name, wanted) return name == wanted end)
+    or named(function(name, wanted) return name:find(wanted, 1, true) end)
+  if m.worker then return end
+  for i = #m.queue, 1, -1 do
+    if m.queue[i].name == "deployments" then table.remove(m.queue, i) end
+  end
 end
 
 function load_again(m, name)
@@ -567,7 +609,8 @@ end
 function tell_new(m)
   local before, new = m.looked_at, {}
   m.looked_at = os.time()
-  if m.made_up or before == 0 then return nil end
+  -- A part says nothing, or the same error would be told twice.
+  if m.part or m.made_up or before == 0 then return nil end
   for _, issue in ipairs(m.issues) do
     if issue.first and issue.first > before then table.insert(new, issue) end
   end
@@ -871,7 +914,8 @@ end
 -- What the person sees
 ---------------------------------------------------------------------------------------------------
 
-function view(m)
+function view(m, name)
+  if name == "status" then return Window("Cloud Status", { part_view(m) }) end
   if m.account == "" then return Window("Cloud Status", { w = 520, welcome(m) }) end
   local pages = { overview, workers_page, errors_page, storage_page }
   local errors = #m.issues > 0 and ("Errors (%d)"):format(#m.issues) or "Errors"
@@ -882,6 +926,100 @@ function view(m)
       pages[m.page](m) },
   })
 end
+
+---------------------------------------------------------------------------------------------------
+-- What another window shows of it
+---------------------------------------------------------------------------------------------------
+
+function part_view(m)
+  if m.account == "" then
+    return Column { gap = 8,
+      part_header(m, "Cloud Status"),
+      m.problems.accounts and Text(short(m.problems.accounts, 300), "error"),
+      Text("It shows your Workers when Cloudflare is connected in Settings, on the page Connections.", "dim"),
+      Row { Button { id = "connect", label = #m.queue > 0 and "Asking Cloudflare…" or "Show my account" } },
+    }
+  end
+  local issue = m.issue and find(m.issues, "id", m.issue)
+  if issue then return Column { gap = 8, part_header(m, issue.worker, true), issue_view(m, issue) } end
+  local worker = m.worker and find(m.workers, "name", m.worker)
+  local title = worker and worker.name or m.accounts[1] and find_index(m.accounts, m.account).name
+  local content = worker and part_worker(m, worker) or part_all(m)
+  return Column { gap = 8, part_header(m, title, worker and m.part == ""),
+    problems(m, { "workers", "traffic", "speed", "issues" }), content }
+end
+
+function part_header(m, title, has_back)
+  return Row {
+    has_back and Button { id = "back", icon = "back", tip = "Back" },
+    Text(title, "strong"),
+    Text { state_text(m), style = "dim", align = "right" },
+    Button { id = "reload", icon = "reload", tip = "Load again" },
+  }
+end
+
+function part_worker(m, worker)
+  local traffic, speed = traffic_of(m, worker.name), m.speed[worker.name] or {}
+  return Column { gap = 8,
+    Text(deployed_text(m, worker), "dim"),
+    part_tiles(m, traffic, speed.slow),
+    charts(m, traffic),
+    part_errors(m),
+  }
+end
+
+function part_all(m)
+  local names, notes = {}, {}
+  for i, worker in ipairs(sorted_workers(m)) do
+    local traffic = m.traffic[worker.name]
+    names[i] = worker.name
+    notes[i] = traffic and count_text(traffic.requests) .. ", " .. share_text(traffic.failed, traffic.requests) .. " failed"
+      or worker.has_logs and "0" or "logs are off"
+  end
+  local is_missing = m.part ~= "" and m.loaded.workers and not m.worker
+  return Column { gap = 8,
+    is_missing and Text(("This account has no Worker called %s."):format(short(m.part, 60)), "error"),
+    not is_missing and part_tiles(m, totals(m), nil),
+    not is_missing and part_errors(m),
+    Text("Workers", "strong"),
+    #names > 0 and List { id = "workers", items = names, notes = notes }
+      or Text(m.loaded.workers and "This account has no Workers." or "Not loaded yet.", "dim"),
+  }
+end
+
+function part_tiles(m, traffic, slow)
+  local range, is_there = ranges[m.range].name, m.loaded.traffic
+  return Grid { cols = slow and 3 or 2,
+    tile("Requests", is_there and count_text(traffic.requests) or "–", range),
+    tile("Failed", is_there and count_text(traffic.failed) or "–", share_text(traffic.failed, traffic.requests)),
+    slow and tile("Slowest 1 %", ms_text(slow), "or longer"),
+  }
+end
+
+function part_issues(m)
+  local list = {}
+  for _, issue in ipairs(m.issues) do
+    if #list < 5 and (not m.worker or issue.worker == m.worker) then table.insert(list, issue) end
+  end
+  return list
+end
+
+function part_errors(m)
+  local titles, notes = {}, {}
+  for i, issue in ipairs(part_issues(m)) do
+    titles[i] = (m.worker and "" or issue.worker .. ": ") .. issue.title
+    notes[i] = ago(issue.last)
+  end
+  return Column { gap = 4,
+    Text("Open errors", "strong"),
+    #titles > 0 and List { id = "part_issues", items = titles, notes = notes }
+      or Text(m.loaded.issues and "Cloudflare knows of no open errors here." or "Not loaded yet.", "dim"),
+  }
+end
+
+---------------------------------------------------------------------------------------------------
+-- The window of the app
+---------------------------------------------------------------------------------------------------
 
 function welcome(m)
   local is_busy = #m.queue > 0
@@ -899,23 +1037,21 @@ function welcome(m)
   }
 end
 
+function state_text(m)
+  if m.made_up then return "Made-up data" end
+  if #m.queue > 0 then return "Loading…" end
+  return m.updated and "Updated " .. os.date("%H:%M", m.updated) or "Not loaded yet"
+end
+
 function header(m)
   local names = pick(m.accounts, 50, function(it) return it.name end)
-  local state = "Not loaded yet"
-  if m.made_up then
-    state = "Made-up data"
-  elseif #m.queue > 0 then
-    state = "Loading…"
-  elseif m.updated then
-    state = "Updated " .. os.date("%H:%M", m.updated)
-  end
   local _, place = find_index(m.accounts, m.account)
   return Row {
     #names > 1 and Select { id = "account", options = names, selected_index = place }
       or Text(names[1] or "", "strong"),
     Select { id = "range", options = pick(ranges, 9, name_of), selected_index = m.range },
     not m.made_up and Select { id = "every", options = pick(pauses, 9, name_of), selected_index = m.every },
-    Text { state, style = "dim", align = "right" },
+    Text { state_text(m), style = "dim", align = "right" },
     m.made_up and Button { id = "connect", label = "Show my account" },
     Button { id = "reload", icon = "reload", tip = "Load again" },
   }
@@ -1034,16 +1170,22 @@ function workers_page(m)
   }
 end
 
-function worker_page(m, worker)
+function traffic_of(m, name)
   local bars = ranges[m.range].bars
-  local traffic = m.traffic[worker.name] or { requests = 0, failed = 0, bars = zeros(bars), failed_bars = zeros(bars) }
-  local rows, last = {}, m.deployments[1]
+  return m.traffic[name] or { requests = 0, failed = 0, bars = zeros(bars), failed_bars = zeros(bars) }
+end
+
+function deployed_text(m, worker)
+  local last = m.deployments[1]
+  if not last then return "Deployed " .. ago(worker.deployed) end
+  return ("Deployed %s by %s%s"):format(ago(last.at), last.by, last.text ~= "" and ": " .. last.text or "")
+end
+
+function worker_page(m, worker)
+  local traffic = traffic_of(m, worker.name)
+  local rows = {}
   for i, line in ipairs(m.logs) do
     rows[i] = { os.date("%d %b %H:%M:%S", line.at), line.level, line.text }
-  end
-  local deployed = "Deployed " .. ago(worker.deployed)
-  if last then
-    deployed = ("Deployed %s by %s%s"):format(ago(last.at), last.by, last.text ~= "" and ": " .. last.text or "")
   end
   return Column {
     gap = 8,
@@ -1053,7 +1195,7 @@ function worker_page(m, worker)
       Text { ("%s requests, %s failed"):format(count_text(traffic.requests), share_text(traffic.failed, traffic.requests)),
         style = "dim", align = "right" },
     },
-    Text(deployed, "dim"),
+    Text(deployed_text(m, worker), "dim"),
     problems(m, { "deployments", "logs" }),
     charts(m, traffic),
     Row {
