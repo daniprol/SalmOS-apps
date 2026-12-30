@@ -10,6 +10,8 @@ What your [Cloudflare](https://www.cloudflare.com) account does now, and what go
 - **Each Worker by itself.** Its last deployments, its charts, and its logs with a search.
 - **Databases and storage.** The size of each D1 database, the queries that read the most, and what R2 holds.
 - **It tells you.** It looks again every 5 minutes, and a notification says when there is an error that was not there before.
+- **In your own windows.** Ask your agent for a window that shows a Worker beside your notes and tasks. Cloud Status runs in there, and the window
+  around it gets nothing of your data. It needs a SalmOS after 0.7.0.
 
 ![A Worker, an error, and the same Worker in the theme Windows 95](pages.png)
 
